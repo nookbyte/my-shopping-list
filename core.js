@@ -20,5 +20,16 @@ function validate(data){
 }
 function totals(products){let cents=0,missing=0,count=0;for(const p of products.filter(p=>p.selected)){count++;if(p.price===null)missing++;else cents+=Math.round(quantity(p.qty)*Math.round(p.price*100));}return {total:cents/100,missing,count};}
 function reset(products,tab){return products.map(p=>p.tab===tab?{...p,selected:false,qty:p.defaultQty}:p);}
-const api={tabs,quantity,price,blank,validate,totals,reset};root.Shopping=api;if(typeof module!=='undefined')module.exports=api;
+function simpleOrder(products){
+ return products.filter(p=>p.selected).map(p=>{
+  const unit=p.unit.trim(),key=unit.toLocaleLowerCase();
+  const name=p.name.trim();
+  let item;
+  if(['piece','pieces','pc','pcs','piraso'].includes(key))item=name;
+  else if(key==='tali')item=/^tali\s+ng\s+/i.test(name)?name:'Tali ng '+name;
+  else return p.qty+' '+unit+' x '+name+(p.notes?' ('+p.notes+')':'');
+  return p.qty+' x '+item+(p.notes?' ('+p.notes+')':'');
+ }).join('\n');
+}
+const api={tabs,quantity,price,blank,validate,totals,reset,simpleOrder};root.Shopping=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);
