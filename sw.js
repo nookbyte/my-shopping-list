@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='my-shopping-list-shell-v1.0.1';
+const CACHE='my-shopping-list-shell-v1.1.0';
 const FILES=['./','./index.html','./style.css','./core.js','./app.js','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('my-shopping-list-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
