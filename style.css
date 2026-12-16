@@ -5,3 +5,26 @@
 
 /* Shopping trip checklist */
 .basket-controls{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;background:var(--soft)}.basket-summary{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:14px}.basket-summary span{color:var(--muted)}#basket-progress{width:100%;height:10px;accent-color:var(--green);margin:9px 0}.basket-options{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:14px}.basket-options label{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}.basket-options button{font-size:14px;padding:8px 10px}.basket-options button:disabled{opacity:.5;cursor:default}.order-row{align-items:center;gap:8px}.basket-item{display:flex;align-items:center;gap:9px;min-height:44px;min-width:0;flex:1;cursor:pointer}.basket-item input{flex:none;margin:0 2px 0 0;width:23px;height:23px}.basket-item small{display:block;color:var(--muted);font-size:14px}.order-row.in-basket .basket-item strong{text-decoration:line-through;color:var(--muted)}.order-row.in-basket{background:var(--soft);border-radius:8px;padding-left:6px;padding-right:6px}.order-row>span{flex:none;text-align:right}.basket-item span{min-width:0}
+
+.login-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+.login-card {
+  width: min(100%, 420px);
+  padding: clamp(22px, 6vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.login-card img { display: block; border-radius: 14px; }
+.login-card h1 { font-size: clamp(24px, 6vw, 32px); margin: 16px 0 8px; max-width: none; }
+.login-form { display: grid; gap: 10px; margin-top: 24px; }
+.login-form label { font-size: 14px; }
+.login-form input { margin-bottom: 6px; }
+.login-form button { margin-top: 6px; }
+.login-form button:disabled { opacity: .65; cursor: wait; }

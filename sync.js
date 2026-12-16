@@ -21,10 +21,16 @@
 
   function status(message) {
     input('sync-status').textContent = message;
+    if (!session) input('login-status').textContent = message;
   }
 
   function controls() {
-    input('sync-login').hidden = Boolean(session);
+    const signedIn = Boolean(session);
+    input('login-page').hidden = signedIn;
+    input('shopping-app').hidden = !signedIn;
+    if (!signedIn) {
+      for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+    }
     input('sync-logout').hidden = !session;
     input('sync-now').hidden = !session;
     input('sync-keep-device').hidden = !choice;
@@ -62,6 +68,7 @@
       method: 'POST',
       body: new URLSearchParams({grant_type: 'refresh_token', refresh_token: session.refresh})
     });
+    if (!session || !localStorage.getItem(sessionKey)) throw Error('Signed out.');
     if (data.user_id !== owner || data.project_id !== project) throw Error('Unexpected Firebase account.');
     rememberSession({token: data.id_token, refresh: data.refresh_token, expires: Date.now() + Number(data.expires_in) * 1000});
     return session.token;
@@ -191,7 +198,7 @@
     localStorage.removeItem(sessionKey);
     session = null;
     choice = null;
-    status('Signed out. Your list is saved on this device.');
+    status('Signed out. Sign in to open your shopping list.');
     controls();
   };
   input('sync-now').onclick = () => void sync();
@@ -202,6 +209,13 @@
     if (confirm('Replace this device’s current list with the cloud copy?')) void sync('cloud');
   };
   window.addEventListener('storage', event => {
+    if (event.key === sessionKey && event.newValue === null) {
+      session = null;
+      choice = null;
+      status('Signed out. Sign in to open your shopping list.');
+      controls();
+      return;
+    }
     if (event.key === sessionKey || event.key === 'my-shopping-list-v1' || event.key === baseKey || event.key === null) {
       stale = true;
       if (session) status('Another window changed this list. Reload before syncing.');
@@ -214,4 +228,5 @@
   window.addEventListener('shopping-local-save', queueSync);
   controls();
   if (session) queueSync();
+  else status('Sign in to open your shopping list.');
 })();
