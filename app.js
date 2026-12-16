@@ -3,7 +3,7 @@ const C=Shopping,$=id=>document.getElementById(id),KEY='my-shopping-list-v1';
 let state=C.blank(),tab='Grocery',editing=null,timer,storageOK=true,damaged=false;
 try{const saved=localStorage.getItem(KEY);if(saved)state=C.validate(JSON.parse(saved));}catch(e){damaged=true;storageOK=false;$('save-status').textContent='Saved data could not be read. Download a recovery copy before restoring.';}
 function notify(message){$('toast').textContent=message;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',4500);}
-function persist(){if(damaged){$('save-status').textContent='Recovery needed: changes are not saved. Export a backup.';return;}try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;$('save-status').textContent='Saved on this device';}catch(e){storageOK=false;$('save-status').textContent='Storage unavailable — download a backup before closing.';}}
+function persist(){if(damaged){$('save-status').textContent='Recovery needed: changes are not saved. Export a backup.';return;}try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;$('save-status').textContent='Saved on this device';window.dispatchEvent(new Event('shopping-local-save'));}catch(e){storageOK=false;$('save-status').textContent='Storage unavailable — download a backup before closing.';}}
 function theme(){if(state.theme==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=state.theme;$('theme').value=state.theme;}
 const money=n=>new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP'}).format(n);
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
@@ -68,3 +68,13 @@ $('delete-saved').onclick=()=>{if(confirm('Delete this saved snapshot? Your curr
 window.addEventListener('storage',e=>{if(e.key===KEY)notify('List changed in another window. Reload before editing to use its latest changes.');});
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').then(async reg=>{await navigator.serviceWorker.ready;const ready=()=>{$('offline-status').textContent='Ready offline';};if(navigator.serviceWorker.controller)ready();else navigator.serviceWorker.addEventListener('controllerchange',ready,{once:true});reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)notify('App update ready. Close all app windows and reopen to update.');});});}).catch(()=>$('offline-status').textContent='Offline setup failed — reconnect and reload.');}else $('offline-status').textContent='Offline access requires a supported browser and HTTPS.';
+
+function appSnapshot(){return JSON.stringify(state);}
+function appCanSync(){return storageOK&&!damaged;}
+function applyCloudSnapshot(raw){
+ const updated=C.validate(JSON.parse(raw));
+ localStorage.setItem(KEY,JSON.stringify(updated));
+ state=updated;
+ render();
+}
+$('sync-link').onclick=()=>{$('sync-panel').open=true;};
