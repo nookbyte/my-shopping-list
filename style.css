@@ -28,3 +28,13 @@
 .login-form input { margin-bottom: 6px; }
 .login-form button { margin-top: 6px; }
 .login-form button:disabled { opacity: .65; cursor: wait; }
+
+/* Quick quantity picker */
+#quick-qty { width: min(420px, calc(100% - 24px)); }
+#quick-qty-product {font-weight: 650; overflow-wrap: anywhere; margin-top: 6px;}
+.qty-presets {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px;}
+.qty-presets button {padding:8px;min-height:46px;}
+#quick-qty-error {color:var(--danger);}
+#quick-qty .actions {justify-content:flex-end;}
+.order-meta {display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:0;text-align:right;}
+.order-qty {font-size:14px;min-height:44px;padding:7px 12px;}

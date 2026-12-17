@@ -1,6 +1,6 @@
 'use strict';
 const C=Shopping,$=id=>document.getElementById(id),KEY='my-shopping-list-v1';
-let state=C.blank(),tab='Grocery',editing=null,timer,storageOK=true,damaged=false;
+let state=C.blank(),tab='Grocery',editing=null,quickProductId=null,timer,storageOK=true,damaged=false;
 try{const saved=localStorage.getItem(KEY);if(saved)state=C.validate(JSON.parse(saved));}catch(e){damaged=true;storageOK=false;$('save-status').textContent='Saved data could not be read. Download a recovery copy before restoring.';}
 function notify(message){$('toast').textContent=message;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',4500);}
 function persist(){if(damaged){$('save-status').textContent='Recovery needed: changes are not saved. Export a backup.';return;}try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;$('save-status').textContent='Saved on this device';window.dispatchEvent(new Event('shopping-local-save'));}catch(e){storageOK=false;$('save-status').textContent='Storage unavailable — download a backup before closing.';}}
@@ -21,7 +21,10 @@ function render(){
  $('count').textContent=visible.length+' / '+products.length;$('products').replaceChildren();
  if(!products.length){const box=el('div',undefined,'empty');box.append(el('h3','Make this list yours'),el('p','Import your private seed JSON below, or add your first product.'));$('products').append(box);}else if(!visible.length)$('products').append(el('p','No matching products. Try another search or filter.','empty'));
  let group=null,prev=null;
- for(const p of visible){if(p.category!==prev){group=el('div',undefined,'group');group.append(el('h3',p.category));$('products').append(group);prev=p.category;}const row=el('div',undefined,'product'+(p.selected?' chosen':''));const check=el('input');check.type='checkbox';check.checked=p.selected;check.setAttribute('aria-label','Select '+p.name);check.onchange=()=>{p.selected=check.checked;if(!p.selected)p.inBasket=false;persist();render();};const label=el('div');label.append(el('span',p.name,'product-name'),el('small',p.qty+' '+p.unit+' · '+(p.price===null?'No price':money(p.price)+' / '+p.unit)));if(p.notes)label.append(el('small',p.notes));const edit=el('button','Edit','edit');edit.setAttribute('aria-label','Edit '+p.name);edit.onclick=()=>openEditor(p);row.append(check,label,edit);group.append(row);}
+ for(const p of visible){if(p.category!==prev){group=el('div',undefined,'group');group.append(el('h3',p.category));$('products').append(group);prev=p.category;}const row=el('div',undefined,'product'+(p.selected?' chosen':''));const check=el('input');check.type='checkbox';check.checked=p.selected;check.setAttribute('aria-label','Select '+p.name);check.dataset.selectId=p.id;check.onchange=()=>{
+ if(check.checked){check.checked=false;openQuickQuantity(p);return;}
+ p.selected=false;p.inBasket=false;persist();render();
+ };const label=el('div');label.append(el('span',p.name,'product-name'),el('small',p.qty+' '+p.unit+' · '+(p.price===null?'No price':money(p.price)+' / '+p.unit)));if(p.notes)label.append(el('small',p.notes));const edit=el('button','Edit','edit');edit.setAttribute('aria-label','Edit '+p.name);edit.onclick=()=>openEditor(p);row.append(check,label,edit);group.append(row);}
  renderOrder(selected,sum);
 
  $('products').scrollTop=productScroll;$('order').scrollTop=orderScroll;
@@ -34,7 +37,9 @@ function renderOrder(selected=state.products.filter(p=>p.tab===tab&&p.selected),
  $('clear-basket').disabled=progress.collected===0;$('hide-collected').disabled=progress.total===0;
  order.replaceChildren();
  const visible=selected.filter(p=>!$('hide-collected').checked||!p.inBasket).sort((a,b)=>a.category.localeCompare(b.category)||a.name.localeCompare(b.name));
- for(const p of visible){const row=el('div',undefined,'order-row'+(p.inBasket?' in-basket':''));const label=el('label',undefined,'basket-item');const check=el('input');check.type='checkbox';check.checked=p.inBasket;check.dataset.basketId=p.id;check.setAttribute('aria-label','In basket: '+p.name);const details=el('span');details.append(el('strong',p.name),el('small',p.qty+' '+p.unit+(p.notes?' · '+p.notes:'')));label.append(check,details);row.append(label,el('span',p.price===null?'Unpriced':money(C.totals([p]).total)));order.append(row);
+ for(const p of visible){const row=el('div',undefined,'order-row'+(p.inBasket?' in-basket':''));const label=el('label',undefined,'basket-item');const check=el('input');check.type='checkbox';check.checked=p.inBasket;check.dataset.basketId=p.id;check.setAttribute('aria-label','In basket: '+p.name);const details=el('span');details.append(el('strong',p.name),el('small',p.qty+' '+p.unit+(p.notes?' · '+p.notes:'')));label.append(check,details);const meta=el('div',undefined,'order-meta');
+ const qtyButton=el('button','Qty','order-qty');qtyButton.type='button';qtyButton.dataset.qtyId=p.id;qtyButton.setAttribute('aria-label','Change quantity: '+p.name);qtyButton.onclick=()=>openQuickQuantity(p);
+ meta.append(el('span',p.price===null?'Unpriced':money(C.totals([p]).total)),qtyButton);row.append(label,meta);order.append(row);
  check.onchange=()=>{p.inBasket=check.checked;persist();renderOrder();const next=[...order.querySelectorAll('input[data-basket-id]')].find(c=>c.dataset.basketId===p.id)||order.querySelector('input[data-basket-id]')||$('hide-collected');next.focus({preventScroll:true});};}
  if(!progress.total)order.append(el('p','Tick products to build your order.','muted'));else if(!visible.length)order.append(el('p','Everything is in your basket! Uncheck “Hide items in basket” to review.','muted'));
  if(progress.total)order.append(el('p',(sum.missing?'Partial total: ':'Estimated total: ')+money(sum.total)));
@@ -42,6 +47,33 @@ function renderOrder(selected=state.products.filter(p=>p.tab===tab&&p.selected),
 }
 $('hide-collected').onchange=()=>renderOrder();
 $('clear-basket').onclick=()=>{if(confirm('Clear all basket marks in '+tab+'? Your selected products, quantities and saved lists stay unchanged.')){state.products=C.clearBasket(state.products,tab);persist();renderOrder();}};
+function openQuickQuantity(product){
+ quickProductId=product.id;
+ $('quick-qty-product').textContent=product.name;
+ $('quick-qty-unit').textContent='('+product.unit+')';
+ $('quick-qty-value').value=product.qty;
+ $('quick-qty-submit').textContent=product.selected?'Save quantity':'Add to list';
+ $('quick-qty-error').textContent='';
+ $('quick-qty').showModal();
+ $('quick-qty-submit').focus();
+}
+function saveQuickQuantity(raw){
+ try{
+  const product=state.products.find(p=>p.id===quickProductId&&p.tab===tab);
+  if(!product)throw Error('Product no longer exists. Close and try again.');
+  const updated=C.setTripQuantity(product,raw);
+  Object.assign(product,updated);
+  persist();
+  $('quick-qty').close();
+  render();
+  const target=[...document.querySelectorAll('[data-select-id],[data-qty-id]')].find(e=>(e.dataset.selectId===product.id||e.dataset.qtyId===product.id)&&e.getClientRects().length);
+  target?.focus({preventScroll:true});
+ }catch(e){$('quick-qty-error').textContent=e.message;}
+}
+$('quick-qty-form').onsubmit=e=>{e.preventDefault();saveQuickQuantity($('quick-qty-value').value);};
+$('quick-qty-presets').onclick=e=>{const button=e.target.closest('button[data-qty]');if(button)saveQuickQuantity(button.dataset.qty);};
+$('quick-qty-cancel').onclick=()=>$('quick-qty').close();
+$('quick-qty').addEventListener('close',()=>{quickProductId=null;});
 function openEditor(p){editing=p?.id??null;$('product-form').reset();$('editor-title').textContent=p?'Edit product':'Add product';$('name').value=p?.name??'';$('edit-category').value=p?.category??'Other';$('qty').value=p?.qty??'1';$('unit').value=p?.unit??'piece';$('price').value=p?.price??'';$('notes').value=p?.notes??'';$('starting').checked=!p;$('delete').hidden=!p;$('form-error').textContent='';$('editor').showModal();$('name').focus();}
 $('product-form').onsubmit=e=>{e.preventDefault();try{C.quantity($('qty').value);const old=state.products.find(p=>p.id===editing);const p={id:editing??crypto.randomUUID(),tab,name:$('name').value.trim(),category:$('edit-category').value.trim(),qty:$('qty').value.trim(),defaultQty:(!old||$('starting').checked)?$('qty').value.trim():old.defaultQty,unit:$('unit').value.trim(),price:C.price($('price').value),notes:$('notes').value.trim(),selected:old?.selected??false,inBasket:!!old?.inBasket&&C.quantity(old.qty)===C.quantity($('qty').value)&&old.unit===$('unit').value.trim()};const next={...state,products:[...state.products.filter(x=>x.id!==editing),p]};state=C.validate(next);persist();$('editor').close();render();}catch(e){$('form-error').textContent=e.message;}};
 $('delete').onclick=()=>{if(confirm('Delete this product from your catalog?')){state.products=state.products.filter(p=>p.id!==editing);persist();$('editor').close();render();}};

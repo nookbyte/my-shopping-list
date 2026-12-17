@@ -44,6 +44,11 @@ function loadList(state,id){
 }
 function totals(products){let cents=0,missing=0,count=0;for(const p of products.filter(p=>p.selected)){count++;if(p.price===null)missing++;else cents+=Math.round(quantity(p.qty)*Math.round(p.price*100));}return {total:cents/100,missing,count};}
 function reset(products,tab){return products.map(p=>p.tab===tab?{...p,selected:false,inBasket:false,qty:p.defaultQty}:p);}
+function setTripQuantity(product, raw){
+ const qty=String(raw).trim();
+ const amount=quantity(qty);
+ return {...product,qty,selected:true,inBasket:product.selected===true&&product.inBasket===true&&quantity(product.qty)===amount};
+}
 function basketProgress(products){const selected=products.filter(p=>p.selected);const collected=selected.filter(p=>p.inBasket).length;return {collected,total:selected.length,remaining:selected.length-collected};}
 function clearBasket(products,tab){return products.map(p=>p.tab===tab?{...p,inBasket:false}:p);}
 function simpleOrder(products){
@@ -57,5 +62,5 @@ function simpleOrder(products){
   return p.qty+' x '+item+(p.notes?' ('+p.notes+')':'');
  }).join('\n');
 }
-const api={tabs,quantity,price,blank,validate,totals,reset,simpleOrder,saveList,loadList,validDate,basketProgress,clearBasket};root.Shopping=api;if(typeof module!=='undefined')module.exports=api;
+const api={tabs,quantity,price,blank,validate,totals,reset,simpleOrder,saveList,loadList,validDate,basketProgress,clearBasket,setTripQuantity};root.Shopping=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);
