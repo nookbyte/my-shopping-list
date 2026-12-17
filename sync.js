@@ -2,6 +2,7 @@
 
 (() => {
   const project = 'nookbyte-shopping';
+  const projectNumber = '279414072566';
   // Firebase web configuration identifies the project. Firestore Rules enforce access.
   const apiKey = 'AIzaSyDc_QkiXHrF6GCbAp30zRucFjUDNAVjbPs';
   const owner = 'WYh8lUurr1eoOjvH5X8UuwRUn1W2';
@@ -69,7 +70,16 @@
       body: new URLSearchParams({grant_type: 'refresh_token', refresh_token: session.refresh})
     });
     if (!session || !localStorage.getItem(sessionKey)) throw Error('Signed out.');
-    if (data.user_id !== owner || data.project_id !== project) throw Error('Unexpected Firebase account.');
+    if (data.user_id !== owner || ![project, projectNumber].includes(String(data.project_id))) {
+      const error = new Error('Unexpected Firebase account or project.');
+      error.code = 'UNEXPECTED_AUTH';
+      throw error;
+    }
+    if (!data.id_token || !data.refresh_token || !(Number(data.expires_in) > 0)) {
+      const error = new Error('Incomplete Firebase session.');
+      error.code = 'INVALID_REFRESH_TOKEN';
+      throw error;
+    }
     rememberSession({token: data.id_token, refresh: data.refresh_token, expires: Date.now() + Number(data.expires_in) * 1000});
     return session.token;
   }
@@ -146,7 +156,7 @@
           : 'No cloud copy yet. Choose Use this device on the device with the list you want to sync.');
       }
     } catch (error) {
-      if (['INVALID_REFRESH_TOKEN', 'TOKEN_EXPIRED', 'USER_DISABLED', 'USER_NOT_FOUND'].includes(error.code) || error.http === 401) {
+      if (['INVALID_REFRESH_TOKEN', 'TOKEN_EXPIRED', 'USER_DISABLED', 'USER_NOT_FOUND', 'MISSING_REFRESH_TOKEN', 'UNEXPECTED_AUTH', 'PROJECT_NUMBER_MISMATCH'].includes(error.code) || error.http === 401) {
         localStorage.removeItem(sessionKey);
         session = null;
         choice = null;
@@ -158,7 +168,9 @@
       } else if (error.http === 403) {
         status('Sync blocked by Firebase. Check the published Firestore Rules.');
       } else {
-        status('Sync unavailable. Your list remains on this device.');
+        status(error.http
+          ? 'Sync unavailable (Firebase error ' + error.http + '). Your list remains on this device.'
+          : 'Sync unavailable. Check the connection and try Sync now. Your list remains on this device.');
       }
     } finally {
       busy = false;
